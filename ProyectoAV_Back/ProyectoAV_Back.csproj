@@ -74,6 +74,18 @@
     <Content Include="WS_Users.asmx" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="DownloadHandler.ashx.cs">
+      <DependentUpon>DownloadHandler.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="UploadHandler.ashx.cs">
+      <DependentUpon>UploadHandler.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="DeleteHandler.ashx.cs">
+      <DependentUpon>DeleteHandler.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="ListHandler.ashx.cs">
+      <DependentUpon>ListHandler.ashx</DependentUpon>
+    </Compile>
     <Compile Include="Models\Autor.cs" />
     <Compile Include="Models\Categoria.cs" />
     <Compile Include="Models\Documento.cs" />
@@ -106,6 +118,10 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="DownloadHandler.ashx" />
+    <Content Include="UploadHandler.ashx" />
+    <Content Include="DeleteHandler.ashx" />
+    <Content Include="ListHandler.ashx" />
     <None Include="packages.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
@@ -115,6 +131,8 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="Biblioteca\Categorias\" />
+    <Folder Include="Fotos\Documentos\" />
     <Folder Include="Rutas\" />
   </ItemGroup>
   <PropertyGroup>

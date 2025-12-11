@@ -172,7 +172,7 @@ namespace ProyectoAV_Back
         }
 
         [WebMethod]
-        public Resp_Users ObtenerUsuarios()  
+        public Resp_Users ObtenerUsuarios()
         {
             var resp = new Resp_Users();
             resp.Usuarios = new List<User>();
@@ -942,5 +942,227 @@ namespace ProyectoAV_Back
             }
             return resp;
         }
+
+
+        // INICIA DOCUMENTOS WM
+        [WebMethod]
+        public List<Documento> ListarDocumentos()
+        {
+            List<Documento> documentos = new List<Documento>();
+
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_Listar", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    documentos.Add(new Documento
+                    {
+                        ID_Documento = reader.GetInt32(0),
+                        Titulo = reader.GetString(1),
+                        Foto = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        ID_Categoria = reader.GetInt32(3),
+                        NombreCategoria = reader.GetString(4),
+                        RutaFisica = reader.IsDBNull(5) ? null : reader.GetString(5),
+                        FechaPublicacion = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
+                        ID_UsuarioSubida = reader.GetInt32(7),
+                        NombreUsuario = reader.GetString(8),
+                        FechaSubida = reader.GetDateTime(9)
+                    });
+                }
+            }
+
+            return documentos;
+        }
+
+        [WebMethod]
+        public Documento ObtenerDocumento(int idDocumento)
+        {
+            Documento doc = null;
+
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_ObtenerPorID", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@ID_Documento", idDocumento);
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                if (reader.Read())
+                {
+                    doc = new Documento
+                    {
+                        ID_Documento = reader.GetInt32(0),
+                        Titulo = reader.GetString(1),
+                        Foto = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        ID_Categoria = reader.GetInt32(3),
+                        NombreCategoria = reader.GetString(4),
+                        RutaFisica = reader.IsDBNull(5) ? null : reader.GetString(5),
+                        FechaPublicacion = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
+                        ID_UsuarioSubida = reader.GetInt32(7),
+                        NombreUsuario = reader.GetString(8),
+                        FechaSubida = reader.GetDateTime(9)
+                    };
+                }
+            }
+
+            return doc;
+        }
+
+        [WebMethod]
+
+        public Documento CrearDocumento(Documento doc)
+        {
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_Insertar", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@Titulo", doc.Titulo);
+                cmd.Parameters.AddWithValue("@Foto", (object)doc.Foto ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ID_Categoria", doc.ID_Categoria);
+                cmd.Parameters.AddWithValue("@RutaFisica", (object)doc.RutaFisica ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@FechaPublicacion", (object)doc.FechaPublicacion ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ID_UsuarioSubida", doc.ID_UsuarioSubida);
+
+
+                cn.Open();
+                int nuevoID = Convert.ToInt32(cmd.ExecuteScalar());
+
+                // Asignar el nuevo ID al objeto
+                doc.ID_Documento = nuevoID;
+                doc.FechaSubida = DateTime.Now;
+
+                return doc;
+            }
+        }
+
+        [WebMethod]
+        public bool ActualizarDocumento(Documento doc)
+        {
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_Insertar", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.AddWithValue("@ID_Documento", doc.ID_Documento);
+                cmd.Parameters.AddWithValue("@Titulo", doc.Titulo);
+                cmd.Parameters.AddWithValue("@Foto", (object)doc.Foto ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@ID_Categoria", doc.ID_Categoria);
+                cmd.Parameters.AddWithValue("@RutaFisica", (object)doc.RutaFisica ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@FechaPublicacion", (object)doc.FechaPublicacion ?? DBNull.Value);
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                int filasAfectadas = 0;
+                if (reader.Read())
+                {
+                    filasAfectadas = reader.GetInt32(0);
+                }
+
+                return filasAfectadas > 0;
+            }
+        }
+
+        [WebMethod]
+        public bool EliminarDocumento(int idDocumento)
+        {
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_Eliminar", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@ID_Documento", idDocumento);
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                int filasAfectadas = 0;
+                if (reader.Read())
+                {
+                    filasAfectadas = reader.GetInt32(0);
+                }
+
+                return filasAfectadas > 0;
+            }
+        }
+
+
+        [WebMethod]
+        public List<Documento> ListarDocumentosPorCategoria(int idCategoria)
+        {
+            List<Documento> documentos = new List<Documento>();
+
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_ListarPorCategoria", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@ID_Categoria", idCategoria);
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    documentos.Add(new Documento
+                    {
+                        ID_Documento = reader.GetInt32(0),
+                        Titulo = reader.GetString(1),
+                        Foto = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        ID_Categoria = reader.GetInt32(3),
+                        NombreCategoria = reader.GetString(4),
+                        RutaFisica = reader.IsDBNull(5) ? null : reader.GetString(5),
+                        FechaPublicacion = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
+                        ID_UsuarioSubida = reader.GetInt32(7),
+                        NombreUsuario = reader.GetString(8),
+                        FechaSubida = reader.GetDateTime(9)
+                    });
+                }
+            }
+
+            return documentos;
+        }
+
+
+        [WebMethod]
+        public List<Documento> ListarDocumentosPorAutor(int idAutor)
+        {
+            List<Documento> documentos = new List<Documento>();
+
+            using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+            using (SqlCommand cmd = new SqlCommand("sp_Documentos_ListarPorAutor", cn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@ID_Autor", idAutor);
+
+                cn.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
+                {
+                    documentos.Add(new Documento
+                    {
+                        ID_Documento = reader.GetInt32(0),
+                        Titulo = reader.GetString(1),
+                        Foto = reader.IsDBNull(2) ? null : reader.GetString(2),
+                        ID_Categoria = reader.GetInt32(3),
+                        NombreCategoria = reader.GetString(4),
+                        RutaFisica = reader.IsDBNull(5) ? null : reader.GetString(5),
+                        FechaPublicacion = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
+                        ID_UsuarioSubida = reader.GetInt32(7),
+                        NombreUsuario = reader.GetString(8),
+                        FechaSubida = reader.GetDateTime(9)
+                    });
+                }
+            }
+
+            return documentos;
+        }
     }
 }
+
