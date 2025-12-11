@@ -27,6 +27,8 @@ namespace ProyectoAV_Back
             return ConfigurationManager.ConnectionStrings["CnxProyecto"].ConnectionString;
         }
 
+
+        //Metodos de REGISTRO
         [WebMethod]
         public Resp_Simple RegistrarPublico(UserPublic request)
         {
