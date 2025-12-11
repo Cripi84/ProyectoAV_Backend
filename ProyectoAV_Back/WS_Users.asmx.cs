@@ -219,7 +219,7 @@ namespace ProyectoAV_Back
             return resp;
         }
 
-        //AQUÍ COMIENZAN LOS WM DE CATEGORÍA
+        //AQUÍ COMIENZAN LOS WM DE CATEGORIA
 
         [WebMethod]
         public Resp_Simple CrearCategoria(Categoria categoria)
@@ -306,6 +306,281 @@ namespace ProyectoAV_Back
             }
             nombreLimpio = nombreLimpio.Replace(' ', '_');
             return nombreLimpio;
+        }
+
+        [WebMethod]
+        public Resp_Categoria ObtenerCategoriaPorID(int idCategoria)
+        {
+            var resp = new Resp_Categoria();
+            resp.Categorias = new List<Categoria>();
+
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Categorias_ObtenerPorID", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ID_Categoria", idCategoria);
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            Categoria categoria = new Categoria
+                            {
+                                ID_Categoria = Convert.ToInt32(dr["ID_Categoria"]),
+                                NombreCategoria = dr["NombreCategoria"].ToString()
+                            };
+                            resp.Categorias.Add(categoria);
+                            resp.CodigoError = 1;
+                            resp.Mensaje = "Categoría encontrada";
+                        }
+                        else
+                        {
+                            resp.CodigoError = -1;
+                            resp.Mensaje = "Categoría no encontrada";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Simple ActualizarCategoria(Categoria categoria)
+        {
+            var resp = new Resp_Simple();
+            string nombreAnterior = "";
+
+            try
+            {
+                // Validar que el nombre no esté vacío
+                if (string.IsNullOrWhiteSpace(categoria.NombreCategoria))
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "El nombre de la categoría es obligatorio";
+                    return resp;
+                }
+
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                {
+                    // Obtener el nombre anterior para renombrar la carpeta
+                    using (SqlCommand cmdObtener = new SqlCommand(
+                        "SELECT NombreCategoria FROM Categorias WHERE ID_Categoria = @ID_Categoria", cn))
+                    {
+                        cmdObtener.Parameters.AddWithValue("@ID_Categoria", categoria.ID_Categoria);
+                        cn.Open();
+
+                        object resultado = cmdObtener.ExecuteScalar();
+                        if (resultado != null)
+                        {
+                            nombreAnterior = resultado.ToString();
+                        }
+                        else
+                        {
+                            resp.CodigoError = -1;
+                            resp.Mensaje = "La categoría no existe";
+                            return resp;
+                        }
+                    }
+
+                    // Actualizar en la base de datos
+                    using (SqlCommand cmd = new SqlCommand("sp_Categorias_Actualizar", cn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("@ID_Categoria", categoria.ID_Categoria);
+                        cmd.Parameters.AddWithValue("@NombreCategoria", categoria.NombreCategoria);
+
+                        using (SqlDataReader dr = cmd.ExecuteReader())
+                        {
+                            if (dr.Read())
+                            {
+                                int codigoError = Convert.ToInt32(dr["CodigoError"]);
+                                string mensaje = dr["Mensaje"].ToString();
+
+                                if (codigoError == 1)
+                                {
+                                    // Actualización exitosa en BD, ahora renombrar la carpeta
+                                    try
+                                    {
+                                        string rutaFrontendCategorias = ConfigurationManager.AppSettings["RutaFrontendCategorias"];
+
+                                        if (!string.IsNullOrEmpty(rutaFrontendCategorias))
+                                        {
+                                            string carpetaAnterior = LimpiarNombreCarpeta(nombreAnterior);
+                                            string carpetaNueva = LimpiarNombreCarpeta(categoria.NombreCategoria);
+
+                                            string rutaAnterior = System.IO.Path.Combine(rutaFrontendCategorias, carpetaAnterior);
+                                            string rutaNueva = System.IO.Path.Combine(rutaFrontendCategorias, carpetaNueva);
+
+                                            // Solo renombrar si los nombres son diferentes
+                                            if (carpetaAnterior != carpetaNueva)
+                                            {
+                                                if (System.IO.Directory.Exists(rutaAnterior))
+                                                {
+                                                    // Verificar que la carpeta nueva no exista
+                                                    if (!System.IO.Directory.Exists(rutaNueva))
+                                                    {
+                                                        System.IO.Directory.Move(rutaAnterior, rutaNueva);
+                                                        resp.CodigoError = 1;
+                                                        resp.Mensaje = "Categoría y carpeta actualizadas correctamente";
+                                                    }
+                                                    else
+                                                    {
+                                                        resp.CodigoError = 1;
+                                                        resp.Mensaje = "Categoría actualizada, pero la carpeta destino ya existe";
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    // Si no existe la carpeta, crearla con el nuevo nombre
+                                                    System.IO.Directory.CreateDirectory(rutaNueva);
+                                                    resp.CodigoError = 1;
+                                                    resp.Mensaje = "Categoría actualizada y carpeta creada";
+                                                }
+                                            }
+                                            else
+                                            {
+                                                resp.CodigoError = 1;
+                                                resp.Mensaje = "Categoría actualizada correctamente";
+                                            }
+                                        }
+                                        else
+                                        {
+                                            resp.CodigoError = 1;
+                                            resp.Mensaje = "Categoría actualizada en BD (advertencia: ruta de carpetas no configurada)";
+                                        }
+                                    }
+                                    catch (Exception exCarpeta)
+                                    {
+                                        resp.CodigoError = 1;
+                                        resp.Mensaje = "Categoría actualizada en BD, pero error al renombrar carpeta: " + exCarpeta.Message;
+                                    }
+                                }
+                                else
+                                {
+                                    resp.CodigoError = codigoError;
+                                    resp.Mensaje = mensaje;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Simple EliminarCategoria(int idCategoria)
+        {
+            var resp = new Resp_Simple();
+            string nombreCarpeta = "";
+
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                {
+                    // Primero obtener el nombre de la categoría para eliminar la carpeta
+                    using (SqlCommand cmdObtener = new SqlCommand(
+                        "SELECT NombreCategoria FROM Categorias WHERE ID_Categoria = @ID_Categoria", cn))
+                    {
+                        cmdObtener.Parameters.AddWithValue("@ID_Categoria", idCategoria);
+                        cn.Open();
+
+                        object resultado = cmdObtener.ExecuteScalar();
+                        if (resultado != null)
+                        {
+                            nombreCarpeta = resultado.ToString();
+                        }
+                        else
+                        {
+                            resp.CodigoError = -1;
+                            resp.Mensaje = "La categoría no existe";
+                            return resp;
+                        }
+                    }
+
+                    // Eliminar de la base de datos
+                    using (SqlCommand cmd = new SqlCommand("sp_Categorias_Eliminar", cn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("@ID_Categoria", idCategoria);
+
+                        using (SqlDataReader dr = cmd.ExecuteReader())
+                        {
+                            if (dr.Read())
+                            {
+                                int codigoError = Convert.ToInt32(dr["CodigoError"]);
+                                string mensaje = dr["Mensaje"].ToString();
+
+                                if (codigoError == 1)
+                                {
+                                    // Eliminación exitosa en BD, ahora eliminar la carpeta
+                                    try
+                                    {
+                                        string rutaFrontendCategorias = ConfigurationManager.AppSettings["RutaFrontendCategorias"];
+
+                                        if (!string.IsNullOrEmpty(rutaFrontendCategorias))
+                                        {
+                                            string nombreCarpetaLimpio = LimpiarNombreCarpeta(nombreCarpeta);
+                                            string rutaCompleta = System.IO.Path.Combine(rutaFrontendCategorias, nombreCarpetaLimpio);
+
+                                            if (System.IO.Directory.Exists(rutaCompleta))
+                                            {
+                                                // Eliminar carpeta y todo su contenido (archivos e imágenes)
+                                                System.IO.Directory.Delete(rutaCompleta, true);
+                                                resp.CodigoError = 1;
+                                                resp.Mensaje = "Categoría y carpeta eliminadas correctamente";
+                                            }
+                                            else
+                                            {
+                                                resp.CodigoError = 1;
+                                                resp.Mensaje = "Categoría eliminada (la carpeta no existía)";
+                                            }
+                                        }
+                                        else
+                                        {
+                                            resp.CodigoError = 1;
+                                            resp.Mensaje = "Categoría eliminada de BD (advertencia: ruta de carpetas no configurada)";
+                                        }
+                                    }
+                                    catch (Exception exCarpeta)
+                                    {
+                                        resp.CodigoError = 1;
+                                        resp.Mensaje = "Categoría eliminada de BD, pero error al eliminar carpeta: " + exCarpeta.Message;
+                                    }
+                                }
+                                else
+                                {
+                                    // Error: probablemente hay documentos asociados (-2)
+                                    resp.CodigoError = codigoError;
+                                    resp.Mensaje = mensaje;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+
+            return resp;
         }
 
         //AQUÍ COMIENZAN LOS WM DE AUTORES
@@ -396,6 +671,228 @@ namespace ProyectoAV_Back
 
                     resp.CodigoError = 1;
                     resp.Mensaje = "Autor creado correctamente";
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Autor ObtenerAutores()
+        {
+            var resp = new Resp_Autor();
+            resp.Autores = new List<Autor>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Autores_Obtener", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            Autor autor = new Autor
+                            {
+                                ID_Autor = Convert.ToInt32(dr["ID_Autor"]),
+                                NombreAutor = dr["NombreAutor"].ToString(),
+                                ApellidoAutor = dr["ApellidoAutor"].ToString(),
+                                Nacionalidad = dr["Nacionalidad"].ToString(),
+                                FechaNacimiento = Convert.ToDateTime(dr["FechaNacimiento"]),
+                                FechaDefuncion = dr["FechaDefuncion"] != DBNull.Value
+                                    ? Convert.ToDateTime(dr["FechaDefuncion"])
+                                    : (DateTime?)null
+                            };
+                            resp.Autores.Add(autor);
+                        }
+                        resp.CodigoError = 1;
+                        resp.Mensaje = "Autores obtenidos correctamente";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+                resp.Autores = new List<Autor>();
+            }
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Simple ActualizarAutor(Autor autor)
+        {
+            var resp = new Resp_Simple();
+            try
+            {
+                // Validaciones
+                if (autor.ID_Autor <= 0)
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "ID de autor inválido";
+                    return resp;
+                }
+
+                if (string.IsNullOrWhiteSpace(autor.NombreAutor))
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "El nombre del autor es obligatorio";
+                    return resp;
+                }
+
+                if (string.IsNullOrWhiteSpace(autor.ApellidoAutor))
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "El apellido del autor es obligatorio";
+                    return resp;
+                }
+
+                if (string.IsNullOrWhiteSpace(autor.Nacionalidad))
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "La nacionalidad es obligatoria";
+                    return resp;
+                }
+
+                // Validar que la fecha de nacimiento no sea futura
+                if (autor.FechaNacimiento > DateTime.Now)
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "La fecha de nacimiento no puede ser futura";
+                    return resp;
+                }
+
+                // Validar que la fecha de defunción sea posterior a la de nacimiento
+                if (autor.FechaDefuncion.HasValue && autor.FechaDefuncion.Value < autor.FechaNacimiento)
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "La fecha de defunción no puede ser anterior a la fecha de nacimiento";
+                    return resp;
+                }
+
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Autores_Actualizar", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ID_Autor", autor.ID_Autor);
+                    cmd.Parameters.AddWithValue("@NombreAutor", autor.NombreAutor);
+                    cmd.Parameters.AddWithValue("@ApellidoAutor", autor.ApellidoAutor);
+                    cmd.Parameters.AddWithValue("@Nacionalidad", autor.Nacionalidad);
+                    cmd.Parameters.AddWithValue("@FechaNacimiento", autor.FechaNacimiento);
+
+                    // Manejar fecha de defunción opcional
+                    if (autor.FechaDefuncion.HasValue)
+                    {
+                        cmd.Parameters.AddWithValue("@FechaDefuncion", autor.FechaDefuncion.Value);
+                    }
+                    else
+                    {
+                        cmd.Parameters.AddWithValue("@FechaDefuncion", DBNull.Value);
+                    }
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            resp.CodigoError = Convert.ToInt32(dr["CodigoError"]);
+                            resp.Mensaje = dr["Mensaje"].ToString();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Autor ObtenerAutorPorID(int idAutor)
+        {
+            var resp = new Resp_Autor();
+            resp.Autores = new List<Autor>();
+
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Autores_ObtenerPorID", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ID_Autor", idAutor);
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            Autor autor = new Autor
+                            {
+                                ID_Autor = Convert.ToInt32(dr["ID_Autor"]),
+                                NombreAutor = dr["NombreAutor"].ToString(),
+                                ApellidoAutor = dr["ApellidoAutor"].ToString(),
+                                Nacionalidad = dr["Nacionalidad"].ToString(),
+                                FechaNacimiento = Convert.ToDateTime(dr["FechaNacimiento"]),
+                                FechaDefuncion = dr["FechaDefuncion"] != DBNull.Value
+                                    ? Convert.ToDateTime(dr["FechaDefuncion"])
+                                    : (DateTime?)null
+                            };
+                            resp.Autores.Add(autor);
+                            resp.CodigoError = 1;
+                            resp.Mensaje = "Autor obtenido correctamente";
+                        }
+                        else
+                        {
+                            resp.CodigoError = -1;
+                            resp.Mensaje = "Autor no encontrado";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+            }
+
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Simple EliminarAutor(int idAutor)
+        {
+            var resp = new Resp_Simple();
+            try
+            {
+                if (idAutor <= 0)
+                {
+                    resp.CodigoError = -1;
+                    resp.Mensaje = "ID de autor inválido";
+                    return resp;
+                }
+
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Autores_Eliminar", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@ID_Autor", idAutor);
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            resp.CodigoError = Convert.ToInt32(dr["CodigoError"]);
+                            resp.Mensaje = dr["Mensaje"].ToString();
+                        }
+                    }
                 }
             }
             catch (Exception ex)
