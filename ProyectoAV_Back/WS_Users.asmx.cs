@@ -482,6 +482,46 @@ namespace ProyectoAV_Back
 
             return resp;
         }
+        [WebMethod]
+        public Resp_Categoria ObtenerCategorias()
+        {
+            var resp = new Resp_Categoria();
+            resp.Categorias = new List<Categoria>();
+
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Categorias_Obtener", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            Categoria categoria = new Categoria
+                            {
+                                ID_Categoria = Convert.ToInt32(dr["ID_Categoria"]),
+                                NombreCategoria = dr["NombreCategoria"].ToString()
+                            };
+                            resp.Categorias.Add(categoria);
+                        }
+
+                        resp.CodigoError = 1;
+                        resp.Mensaje = "Categorías obtenidas correctamente";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+                resp.Categorias = new List<Categoria>();
+            }
+
+            return resp;
+        }
 
         [WebMethod]
         public Resp_Simple EliminarCategoria(int idCategoria)
