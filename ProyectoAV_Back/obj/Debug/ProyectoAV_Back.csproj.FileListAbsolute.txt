@@ -116,3 +116,5 @@ C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\obj\Debug
 C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\obj\Debug\Proyecto.5CFB61E7.Up2Date
 C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\obj\Debug\ProyectoAV_Back.dll
 C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\obj\Debug\ProyectoAV_Back.pdb
+C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\bin\Newtonsoft.Json.dll
+C:\Users\jafet\Downloads\ProyectoAV_V2\ProyectoAV_Back\ProyectoAV_Back\bin\Newtonsoft.Json.xml

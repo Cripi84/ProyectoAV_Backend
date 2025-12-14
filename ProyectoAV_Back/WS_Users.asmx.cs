@@ -8,6 +8,7 @@ using System.Linq;
 using System.Web;
 using System.Web.Script.Services;
 using System.Web.Services;
+using Newtonsoft.Json;
 
 namespace ProyectoAV_Back
 {
@@ -17,6 +18,7 @@ namespace ProyectoAV_Back
     [WebService(Namespace = "http://tempuri.org/")]
     [WebServiceBinding(ConformsTo = WsiProfiles.BasicProfile1_1)]
     [System.ComponentModel.ToolboxItem(false)]
+    [ScriptService]
     // Para permitir que se llame a este servicio web desde un script, usando ASP.NET AJAX, quite la marca de comentario de la línea siguiente. 
     //[System.Web.Script.Services.ScriptService]
     public class WS_Users : System.Web.Services.WebService
@@ -220,6 +222,184 @@ namespace ProyectoAV_Back
 
             return resp;
         }
+
+        [WebMethod]
+        public Resp_Users EditarUsuario(User usuario)
+        {
+            var resp = new Resp_Users();
+            resp.Usuarios = new List<User>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Usuarios_Editar", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Agregar parámetros
+                    cmd.Parameters.AddWithValue("@ID_Usuario", usuario.ID_Usuario);
+                    cmd.Parameters.AddWithValue("@NombreUsuario", usuario.NombreUsuario);
+                    cmd.Parameters.AddWithValue("@ApellidoUsuario", usuario.ApellidoUsuario);
+                    cmd.Parameters.AddWithValue("@Alias", usuario.Alias);
+                    cmd.Parameters.AddWithValue("@Email", usuario.Email);
+                    cmd.Parameters.AddWithValue("@ID_Rol", usuario.ID_Rol);
+
+                    // Solo agregar la clave si se proporciona
+                    if (!string.IsNullOrEmpty(usuario.Clave))
+                    {
+                        cmd.Parameters.AddWithValue("@Clave", usuario.Clave);
+                    }
+                    else
+                    {
+                        cmd.Parameters.AddWithValue("@Clave", DBNull.Value);
+                    }
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            User usuarioActualizado = new User
+                            {
+                                ID_Usuario = Convert.ToInt32(dr["ID_Usuario"]),
+                                NombreUsuario = dr["NombreUsuario"].ToString(),
+                                ApellidoUsuario = dr["ApellidoUsuario"].ToString(),
+                                Alias = dr["Alias"].ToString(),
+                                Email = dr["Email"].ToString(),
+                                ID_Rol = Convert.ToInt32(dr["ID_Rol"]),
+                                Rol = dr["Rol"].ToString(),
+                                ID_Estado = Convert.ToInt32(dr["ID_Estado"]),
+                                Estado = dr["Estado"].ToString(),
+                                FechaRegistro = dr["FechaRegistro"].ToString()
+                            };
+                            resp.Usuarios.Add(usuarioActualizado);
+                            resp.CodigoError = 1;
+                            resp.Mensaje = "Usuario actualizado correctamente";
+                        }
+                        else
+                        {
+                            resp.CodigoError = 0;
+                            resp.Mensaje = "No se pudo actualizar el usuario";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+                resp.Usuarios = new List<User>();
+            }
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Users EliminarUsuario(int ID_Usuario)
+        {
+            var resp = new Resp_Users();
+            resp.Usuarios = new List<User>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Usuarios_Desactivar", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Agregar parámetro
+                    cmd.Parameters.AddWithValue("@ID_Usuario", ID_Usuario);
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            User usuario = new User
+                            {
+                                ID_Usuario = Convert.ToInt32(dr["ID_Usuario"]),
+                                NombreUsuario = dr["NombreUsuario"].ToString(),
+                                ApellidoUsuario = dr["ApellidoUsuario"].ToString(),
+                                Alias = dr["Alias"].ToString(),
+                                Email = dr["Email"].ToString(),
+                                ID_Rol = Convert.ToInt32(dr["ID_Rol"]),
+                                Rol = dr["Rol"].ToString(),
+                                ID_Estado = Convert.ToInt32(dr["ID_Estado"]),
+                                Estado = dr["Estado"].ToString(),
+                                FechaRegistro = dr["FechaRegistro"].ToString()
+                            };
+                            resp.Usuarios.Add(usuario);
+                            resp.CodigoError = 1;
+                            resp.Mensaje = "Usuario desactivado correctamente";
+                        }
+                        else
+                        {
+                            resp.CodigoError = 0;
+                            resp.Mensaje = "Usuario no encontrado";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+                resp.Usuarios = new List<User>();
+            }
+            return resp;
+        }
+
+        [WebMethod]
+        public Resp_Users ReactivarUsuario(int ID_Usuario)
+        {
+            var resp = new Resp_Users();
+            resp.Usuarios = new List<User>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(ObtenerConexion()))
+                using (SqlCommand cmd = new SqlCommand("sp_Usuarios_Reactivar", cn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // Agregar parámetro
+                    cmd.Parameters.AddWithValue("@ID_Usuario", ID_Usuario);
+
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            User usuario = new User
+                            {
+                                ID_Usuario = Convert.ToInt32(dr["ID_Usuario"]),
+                                NombreUsuario = dr["NombreUsuario"].ToString(),
+                                ApellidoUsuario = dr["ApellidoUsuario"].ToString(),
+                                Alias = dr["Alias"].ToString(),
+                                Email = dr["Email"].ToString(),
+                                ID_Rol = Convert.ToInt32(dr["ID_Rol"]),
+                                Rol = dr["Rol"].ToString(),
+                                ID_Estado = Convert.ToInt32(dr["ID_Estado"]),
+                                Estado = dr["Estado"].ToString(),
+                                FechaRegistro = dr["FechaRegistro"].ToString()
+                            };
+                            resp.Usuarios.Add(usuario);
+                            resp.CodigoError = 1;
+                            resp.Mensaje = "Usuario reactivado correctamente";
+                        }
+                        else
+                        {
+                            resp.CodigoError = 0;
+                            resp.Mensaje = "Usuario no encontrado";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                resp.CodigoError = -1;
+                resp.Mensaje = "Error: " + ex.Message;
+                resp.Usuarios = new List<User>();
+            }
+            return resp;
+        }
+
 
         //AQUÍ COMIENZAN LOS WM DE CATEGORIA
 
@@ -948,7 +1128,7 @@ namespace ProyectoAV_Back
 
         // INICIA DOCUMENTOS WM
         [WebMethod]
-        public List<Documento> ListarDocumentos()
+        public string ListarDocumentos()
         {
             List<Documento> documentos = new List<Documento>();
 
@@ -964,21 +1144,37 @@ namespace ProyectoAV_Back
                 {
                     documentos.Add(new Documento
                     {
-                        ID_Documento = reader.GetInt32(0),
-                        Titulo = reader.GetString(1),
-                        Foto = reader.IsDBNull(2) ? null : reader.GetString(2),
-                        ID_Categoria = reader.GetInt32(3),
-                        NombreCategoria = reader.GetString(4),
-                        RutaFisica = reader.IsDBNull(5) ? null : reader.GetString(5),
-                        FechaPublicacion = reader.IsDBNull(6) ? (DateTime?)null : reader.GetDateTime(6),
-                        ID_UsuarioSubida = reader.GetInt32(7),
-                        NombreUsuario = reader.GetString(8),
-                        FechaSubida = reader.GetDateTime(9)
+                        ID_Documento = Convert.ToInt32(reader["ID_Documento"]),
+                        Titulo = Convert.ToString(reader["Titulo"]),
+                        Foto = reader["Foto"] == DBNull.Value ? null : Convert.ToString(reader["Foto"]),
+                        ID_Categoria = Convert.ToInt32(reader["ID_Categoria"]),
+                        NombreCategoria = Convert.ToString(reader["NombreCategoria"]),
+
+                        // NTEXT → string
+                        Autor = reader["Autores"] == DBNull.Value ? null : Convert.ToString(reader["Autores"]),
+
+                        RutaFisica = reader["RutaFisica"] == DBNull.Value ? null : Convert.ToString(reader["RutaFisica"]),
+
+                        // NVARCHAR → DateTime?
+                        FechaPublicacion = reader["FechaPublicacion"] == DBNull.Value
+                            ? (DateTime?)null
+                            : DateTime.Parse(Convert.ToString(reader["FechaPublicacion"])),
+
+                        ID_UsuarioSubida = Convert.ToInt32(reader["ID_UsuarioSubida"]),
+                        NombreUsuario = Convert.ToString(reader["NombreUsuario"]),
+                        FechaSubida = Convert.ToDateTime(reader["FechaSubida"])
                     });
+
                 }
             }
 
-            return documentos;
+            var retorno = new
+            {
+                Documentos = documentos
+            };
+
+            return JsonConvert.SerializeObject(retorno);
+
         }
 
         [WebMethod]

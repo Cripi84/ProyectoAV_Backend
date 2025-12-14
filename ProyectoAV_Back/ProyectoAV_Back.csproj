@@ -44,6 +44,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="System.Web.DynamicData" />
     <Reference Include="System.Web.Entity" />
     <Reference Include="System.Web.ApplicationServices" />
@@ -68,25 +71,10 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Web.config" />
-    <Content Include="WS_Autores.asmx" />
-    <Content Include="WS_Categorias.asmx" />
-    <Content Include="WS_Docs.asmx" />
     <Content Include="WS_Users.asmx" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="DownloadHandler.ashx.cs">
-      <DependentUpon>DownloadHandler.ashx</DependentUpon>
-    </Compile>
     <Compile Include="Models\ArchivoInfo.cs" />
-    <Compile Include="UploadHandler.ashx.cs">
-      <DependentUpon>UploadHandler.ashx</DependentUpon>
-    </Compile>
-    <Compile Include="DeleteHandler.ashx.cs">
-      <DependentUpon>DeleteHandler.ashx</DependentUpon>
-    </Compile>
-    <Compile Include="ListHandler.ashx.cs">
-      <DependentUpon>ListHandler.ashx</DependentUpon>
-    </Compile>
     <Compile Include="Models\Autor.cs" />
     <Compile Include="Models\Categoria.cs" />
     <Compile Include="Models\Documento.cs" />
@@ -101,28 +89,12 @@
     <Compile Include="Models\Resp_Users.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="WS_Autores.asmx.cs">
-      <DependentUpon>WS_Autores.asmx</DependentUpon>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="WS_Categorias.asmx.cs">
-      <DependentUpon>WS_Categorias.asmx</DependentUpon>
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="WS_Docs.asmx.cs">
-      <DependentUpon>WS_Docs.asmx</DependentUpon>
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="WS_Users.asmx.cs">
       <DependentUpon>WS_Users.asmx</DependentUpon>
       <SubType>Component</SubType>
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="DownloadHandler.ashx" />
-    <Content Include="UploadHandler.ashx" />
-    <Content Include="DeleteHandler.ashx" />
-    <Content Include="ListHandler.ashx" />
     <None Include="packages.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
@@ -132,8 +104,6 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Biblioteca\Categorias\" />
-    <Folder Include="Fotos\Documentos\" />
     <Folder Include="Rutas\" />
   </ItemGroup>
   <PropertyGroup>
